@@ -118,6 +118,12 @@ const DEFAULT_SETTINGS = {
   trayStyle: 'battery',
   iconStyle: 'line',
   g24Enabled: true,
+  islandMode: true,       // 灵动岛模式：顶部刘海/胶囊，电量 + 消息上岛
+  islandSkin: 'classic',  // classic | cream | glass-light | glass-dark
+  islandShape: 'notch',   // notch | pill
+  islandHideFullscreen: true,   // 全屏时隐藏（含游戏全屏防误触）
+  islandAvoidBrowsers: true,    // 浏览器遮住岛时避让
+  islandAvoidApps: [],          // 自定义避让应用（进程名或路径）
   widgetEnabled: false,
   widgetOpacity: 0.92,
   widgetScale: 'm',
@@ -179,6 +185,7 @@ const lastSeenBattery = new Map(); // id -> battery（用于"上次电量"）
 
 let mainWindow = null;
 let osdWindow = null;
+let island = null;
 let widgetWindow = null;
 let desktopLayer = null;
 let widgetLayerTimer = null;
@@ -720,6 +727,7 @@ function broadcast(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
   if (osdWindow && !osdWindow.isDestroyed()) osdWindow.webContents.send(channel, payload);
   if (widgetWindow && !widgetWindow.isDestroyed()) widgetWindow.webContents.send(channel, payload);
+  if (island && island.win && !island.win.isDestroyed()) island.win.webContents.send(channel, payload);
 }
 
 function buildApiPayload() {
@@ -818,6 +826,48 @@ class TrayService {
     template.push({ label: '打开主界面', click: showMainWindow });
     template.push({ label: '立即刷新', click: () => scanner && scanner.restart() });
     template.push({
+      label: '灵动岛模式（顶部刘海 + 消息上岛）',
+      type: 'checkbox',
+      checked: settings.islandMode,
+      click: (item) => applySettings({ islandMode: item.checked, widgetEnabled: item.checked ? false : settings.widgetEnabled }),
+    });
+    if (settings.islandMode) {
+      template.push({
+        label: '全屏隐藏 / 游戏防误触',
+        type: 'checkbox',
+        checked: settings.islandHideFullscreen !== false,
+        click: (item) => applySettings({ islandHideFullscreen: item.checked }),
+      });
+      template.push({
+        label: '浏览器遮岛时避让',
+        type: 'checkbox',
+        checked: settings.islandAvoidBrowsers !== false,
+        click: (item) => applySettings({ islandAvoidBrowsers: item.checked }),
+      });
+      template.push({
+        label: '避让当前前台应用',
+        click: () => {
+          const pid = island && island.messenger._foregroundPid();
+          const exe = pid ? island.messenger._exeOf(pid) : '';
+          if (!exe || exe === 'explorer.exe') return;
+          const apps = [...(settings.islandAvoidApps || [])];
+          const i = apps.indexOf(exe);
+          if (i >= 0) apps.splice(i, 1);
+          else apps.push(exe);
+          applySettings({ islandAvoidApps: apps });
+        },
+      });
+      if ((settings.islandAvoidApps || []).length) {
+        template.push({ label: `清空避让清单（${settings.islandAvoidApps.length}）`, click: () => applySettings({ islandAvoidApps: [] }) });
+      }
+    }
+    template.push({
+      label: '桌面 Widget（旧版悬浮窗）',
+      type: 'checkbox',
+      checked: !settings.islandMode && settings.widgetEnabled,
+      click: (item) => applySettings({ islandMode: false, widgetEnabled: item.checked }),
+    });
+    template.push({
       label: '游戏内 OSD 悬浮窗',
       type: 'checkbox',
       checked: settings.osdEnabled,
@@ -854,6 +904,7 @@ function applySettings(patch, { silent = false } = {}) {
   }
   settings = { ...settings, ...clean };
   saveSettings();
+  if (settings.islandMode && island) island.setSettings(settings);
 
   if (settings.interval !== prev.interval && scanner) scanner.setIntervalSec(settings.interval);
   if (patch.demoMode !== undefined && patch.demoMode !== prev.demoMode) {
@@ -865,7 +916,8 @@ function applySettings(patch, { silent = false } = {}) {
   if (patch.osdEnabled !== undefined) toggleOsd(settings.osdEnabled);
   if (patch.aida64Enabled !== undefined && integrations) integrations.setAida64(settings.aida64Enabled);
   if (patch.theme !== undefined) applyTheme();
-  if (patch.widgetEnabled !== undefined || patch.widgetScale !== undefined || patch.widgetClickThrough !== undefined || patch.widgetOpacity !== undefined || patch.widgetDesktopOnly !== undefined) syncWidget();
+  if (patch.islandMode !== undefined) syncIsland();
+  if (!settings.islandMode && (patch.widgetEnabled !== undefined || patch.widgetScale !== undefined || patch.widgetClickThrough !== undefined || patch.widgetOpacity !== undefined || patch.widgetDesktopOnly !== undefined)) syncWidget();
   if (patch.g24Enabled !== undefined && patch.g24Enabled !== prev.g24Enabled) {
     twoGState = { devices: [], status: { ok: false, message: settings.g24Enabled ? '扫描中' : '已关闭', receivers: 0, slots: 0 } };
     if (settings.g24Enabled) scanTwoG();
@@ -1091,7 +1143,30 @@ function applyWidgetLayer(w) {
   }
 }
 
+/** 灵动岛模式与旧版 Widget 互斥：开启灵动岛时收起 Widget */
+function syncIsland() {
+  if (settings.islandMode) {
+    if (widgetWindow && !widgetWindow.isDestroyed()) {
+      stopWidgetLayerWatch();
+      widgetWindow.close();
+    }
+    if (!island) {
+      const BlueBattIsland = require('./lib/island');
+      island = new BlueBattIsland({
+        preload: path.join(__dirname, 'preload.js'),
+        desktopLayer,
+        shouldSuppress: () => !!(desktopLayer && desktopLayer.shouldSuppressOverlays()),
+      });
+    }
+    island.setSettings(settings);
+    island.enable();
+  } else if (island) {
+    island.disable();
+  }
+}
+
 function syncWidget() {
+  if (settings.islandMode) return;
   if (settings.widgetEnabled) {
     const w = createWidget();
     if (w && !w.isDestroyed()) {
@@ -1539,6 +1614,17 @@ function registerIpc() {
   ipcMain.handle('widget:close', () => { applySettings({ widgetEnabled: false }); return true; });
   ipcMain.handle('widget:openMain', () => { showMainWindow(); return true; });
 
+  // ---- 灵动岛 ----
+  ipcMain.on('island:bounds', (e, bounds) => {
+    if (!island || !island.win || e.sender !== island.win.webContents) return;
+    island.islandBounds(bounds || {});
+  });
+  ipcMain.handle('island:openClient', (_e, key) => island ? island.openClient(key) : { ok: false });
+  ipcMain.handle('island:simulate', (_e, key) => island ? island.simulate(key) : { ok: false });
+  ipcMain.handle('island:status', () => island ? island.status() : { available: false, started: false, unread: [] });
+  ipcMain.handle('island:close', () => { applySettings({ islandMode: false }); return true; });
+  ipcMain.handle('island:openMain', () => { showMainWindow(); return true; });
+
   // ---- 外部集成 / 诊断 ----
   ipcMain.handle('rtss:status', () => {
     if (rtss) { rtss.attach(); return rtss.getStatus(); }
@@ -1668,7 +1754,8 @@ if (!gotLock) {
     applyStartup();
     applyTheme();
     if (settings.osdEnabled) toggleOsd(true);
-    if (settings.widgetEnabled) syncWidget();
+    if (settings.islandMode) syncIsland();
+    else if (settings.widgetEnabled) syncWidget();
 
     // 空闲时降频，避免无谓唤醒设备
     powerMonitor.on('suspend', () => scanner && scanner.stop());
@@ -1693,6 +1780,7 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     quitting = true;
+    if (island) island.disable();
     if (scanner) scanner.stop();
     if (apiServer) apiServer.stop();
     if (history) history.flush();

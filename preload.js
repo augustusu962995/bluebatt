@@ -45,6 +45,14 @@ contextBridge.exposeInMainWorld('bluebatt', {
   widgetClose: () => ipcRenderer.invoke('widget:close'),
   widgetOpenMain: () => ipcRenderer.invoke('widget:openMain'),
 
+  // 灵动岛
+  islandBounds: (b) => ipcRenderer.send('island:bounds', b),
+  islandOpenClient: (key) => ipcRenderer.invoke('island:openClient', key),
+  islandSimulate: (key) => ipcRenderer.invoke('island:simulate', key),
+  islandStatus: () => ipcRenderer.invoke('island:status'),
+  islandClose: () => ipcRenderer.invoke('island:close'),
+  islandOpenMain: () => ipcRenderer.invoke('island:openMain'),
+
   // 外部集成
   rtssStatus: () => ipcRenderer.invoke('rtss:status'),
   g24Scan: () => ipcRenderer.invoke('g24:scan'),
@@ -57,4 +65,8 @@ contextBridge.exposeInMainWorld('bluebatt', {
   onOsdDevices: on('osd:devices'),
   onConnect: on('connect:show'),
   onG24: on('state:g24'),
+  onIslandUnread: on('island:unread'),
+  onIslandMessage: on('island:message'),
+  onIslandListener: on('island:listener'),
+  onIslandWeather: on('island:weather'),
 });

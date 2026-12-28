@@ -1,0 +1,151 @@
+/* BlueBatt 灵动岛 — 岛仔精简版：刘海轮廓 + 时间/天气/微信/外设电量 */
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; padding: 0;
+  background: transparent;
+  font-family: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  overflow: hidden; user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- 皮肤：与岛仔一致 ---- */
+body.skin-classic {
+  --island-top: #141418; --island-bottom: #030304;
+  --island-stroke: rgba(255,255,255,.11); --island-gloss: rgba(255,255,255,.22);
+  --fg: #f7f8fa; --fg-dim: rgba(255,255,255,.56); --fg-faint: rgba(255,255,255,.36);
+  --ring-bg: rgba(255,255,255,.16); --ring-fg: #ffffff;
+  --row-bg: rgba(255,255,255,.07); --row-hover: rgba(255,255,255,.14);
+  --sep: rgba(255,255,255,.09); --red: #ff453a; --blur: none;
+}
+body.skin-cream {
+  --island-top: #fffdf6; --island-bottom: #f4ebda;
+  --island-stroke: rgba(120,96,64,.18); --island-gloss: rgba(255,255,255,.95);
+  --fg: #262018; --fg-dim: rgba(38,32,24,.56); --fg-faint: rgba(38,32,24,.36);
+  --ring-bg: rgba(0,0,0,.10); --ring-fg: #262018;
+  --row-bg: rgba(0,0,0,.04); --row-hover: rgba(0,0,0,.08);
+  --sep: rgba(0,0,0,.08); --red: #ff3b30; --blur: none;
+}
+body.skin-glass-light {
+  --island-top: rgba(255,255,255,.86); --island-bottom: rgba(242,246,252,.72);
+  --island-stroke: rgba(255,255,255,.65); --island-gloss: rgba(255,255,255,.9);
+  --fg: #1c1e24; --fg-dim: rgba(28,30,36,.56); --fg-faint: rgba(28,30,36,.36);
+  --ring-bg: rgba(0,0,0,.10); --ring-fg: #1c1e24;
+  --row-bg: rgba(0,0,0,.04); --row-hover: rgba(0,0,0,.08);
+  --sep: rgba(0,0,0,.08); --red: #ff3b30; --blur: blur(26px) saturate(180%);
+}
+body.skin-glass-dark {
+  --island-top: rgba(38,40,48,.82); --island-bottom: rgba(12,13,17,.76);
+  --island-stroke: rgba(255,255,255,.16); --island-gloss: rgba(255,255,255,.28);
+  --fg: #f5f6fa; --fg-dim: rgba(255,255,255,.58); --fg-faint: rgba(255,255,255,.36);
+  --ring-bg: rgba(255,255,255,.18); --ring-fg: #fff;
+  --row-bg: rgba(255,255,255,.08); --row-hover: rgba(255,255,255,.16);
+  --sep: rgba(255,255,255,.10); --red: #ff453a; --blur: blur(26px) saturate(160%);
+}
+body.shape-pill .shell { margin-top: 10px; }
+
+.stage {
+  width: 100vw; height: 100vh;
+  display: flex; justify-content: center; align-items: flex-start;
+}
+#islandFill .stop-top { stop-color: var(--island-top); }
+#islandFill .stop-bottom { stop-color: var(--island-bottom); }
+
+.shell {
+  position: relative; flex: none;
+  color: var(--fg);
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .32));
+}
+body.skin-glass-light .shell, body.skin-glass-dark .shell {
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+}
+.outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.content { position: relative; z-index: 1; width: 100%; height: 100%; padding: 0 26px; display: flex; flex-direction: column; }
+
+/* ---- 收起态 ---- */
+.pill { height: 42px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.ring-wrap { position: relative; width: 30px; height: 30px; flex: none; }
+.ring { width: 30px; height: 30px; transform: rotate(-90deg); }
+.ring-bg, .ring-fg { fill: none; stroke-width: 2.6; }
+.ring-bg { stroke: var(--ring-bg); }
+.ring-fg { stroke: var(--ring-fg); stroke-linecap: round; stroke-dasharray: 91.1; stroke-dashoffset: 91.1; transition: stroke-dashoffset .45s ease, stroke .25s; }
+.ring-wrap.low .ring-fg { stroke: #ff453a; }
+.ring-wrap.chg .ring-fg { stroke: #4cc9f0; }
+.ring-num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.pill-time { font-size: 16px; font-weight: 650; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+.pill-weather { font-size: 11px; color: var(--fg-dim); display: flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill-weather .wicon { font-size: 13px; }
+.pill-unread { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.uicon {
+  position: relative; width: 25px; height: 25px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: #07c160; animation: pop .24s cubic-bezier(.2,1.4,.4,1);
+}
+.uicon svg { width: 14px; height: 14px; fill: #fff; }
+.udot {
+  position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--red); border: 1.5px solid var(--island-bottom);
+  box-shadow: 0 0 5px rgba(255,69,58,.5);
+}
+.udot.blink { animation: blink 1.6s ease-in-out infinite; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes blink { 0%,100% { box-shadow: 0 0 4px rgba(255,69,58,.4); } 50% { box-shadow: 0 0 11px rgba(255,69,58,.95); } }
+
+/* ---- 展开态 ---- */
+.panel { padding: 11px 0 9px; display: flex; flex-direction: column; gap: 8px; animation: fadeIn .16s ease-out; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.panel-head { display: flex; align-items: center; gap: 8px; }
+.panel-clock { display: flex; align-items: baseline; gap: 7px; font-variant-numeric: tabular-nums; }
+.panel-clock strong { font-size: 17px; font-weight: 680; letter-spacing: -.4px; }
+.panel-date { font-size: 10.5px; color: var(--fg-dim); }
+.panel-nav { margin-left: auto; display: flex; gap: 4px; }
+.nav-arrow {
+  width: 22px; height: 22px; border: 0; border-radius: 7px; cursor: pointer;
+  background: var(--row-bg); color: var(--fg-dim); font-size: 16px; line-height: 1;
+  transition: background .15s, color .15s;
+}
+.nav-arrow:hover { background: var(--row-hover); color: var(--fg); }
+
+.page { height: 150px; display: flex; flex-direction: column; justify-content: center; }
+
+/* 时间页 */
+.time-page { align-items: center; gap: 4px; }
+.time-big { font-size: 40px; font-weight: 700; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.time-sub { font-size: 11.5px; color: var(--fg-dim); }
+
+/* 天气页 */
+.weather-page { gap: 8px; padding: 0 4px; }
+.weather-top { display: flex; align-items: center; gap: 12px; }
+.weather-emoji { font-size: 34px; line-height: 1; }
+.weather-temp { font-size: 30px; font-weight: 680; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.weather-desc { font-size: 12px; font-weight: 550; }
+.weather-city { margin-left: auto; font-size: 11px; color: var(--fg-dim); }
+.weather-meta { display: flex; gap: 14px; font-size: 10.5px; color: var(--fg-dim); border-top: 1px solid var(--sep); padding-top: 8px; }
+
+/* 微信页 */
+.wx-page { align-items: center; gap: 9px; cursor: pointer; }
+.wx-hero { position: relative; width: 46px; height: 46px; border-radius: 50%; background: #07c160; display: grid; place-items: center; }
+.wx-hero svg { width: 26px; height: 26px; fill: #fff; }
+.wx-hero .udot { width: 12px; height: 12px; top: -1px; right: -1px; border-width: 2px; }
+.wx-title { font-size: 13px; font-weight: 650; }
+.wx-sub { font-size: 10.5px; color: var(--fg-dim); margin-top: 2px; }
+
+/* 电量页 */
+.dev-list { display: flex; flex-direction: column; gap: 9px; }
+.dev-row { display: flex; align-items: center; gap: 9px; }
+.dev-ic { width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; flex: none; font-size: 12px; }
+.dev-mid { flex: 1; min-width: 0; }
+.dev-name { font-size: 11.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-bar { height: 3px; border-radius: 2px; background: var(--ring-bg); margin-top: 4px; overflow: hidden; }
+.dev-bar > i { display: block; height: 100%; border-radius: 2px; transition: width .4s ease; }
+.dev-pct { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dev-pct.chg { color: #4cc9f0; }
+.dev-empty { font-size: 11px; color: var(--fg-faint); text-align: center; }
+
+.panel-foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--sep); padding-top: 7px; font-size: 9.5px; color: var(--fg-faint); }
+.dots { display: flex; gap: 4px; align-items: center; }
+.dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--fg-faint); opacity: .5; cursor: pointer; }
+.dots i.on { width: 12px; border-radius: 2px; opacity: 1; background: var(--fg); }
+#statusTip { margin-left: auto; }
