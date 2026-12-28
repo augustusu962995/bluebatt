@@ -5,56 +5,37 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
   <link rel="stylesheet" href="island.css" />
 </head>
-<body class="skin-classic shape-notch">
-  <!-- 顶部边缘感应热区比岛体更宽，鼠标靠近就展开 -->
+<body class="skin-classic">
+  <!-- 顶部感应热区比岛体更宽，鼠标靠近即平滑展开 -->
   <div class="stage" id="stage">
-    <div class="shell" id="shell">
-      <svg class="outline" id="outline" aria-hidden="true">
-        <defs>
-          <linearGradient id="islandFill" x1="0" y1="0" x2="0" y2="1">
-            <stop class="stop-top" offset="0%" />
-            <stop class="stop-bottom" offset="100%" />
-          </linearGradient>
-        </defs>
-        <path id="shapePath" fill="url(#islandFill)" stroke="var(--island-stroke)" stroke-width="1" />
-        <path id="glossPath" fill="none" stroke="var(--island-gloss)" stroke-width="1.2" />
-      </svg>
-
-      <div class="content" id="content">
-        <!-- 收起态：外设电量 + 时间 + 天气 + 微信红点 -->
-        <div class="pill" id="pill">
-          <div class="ring-wrap" title="外设电量">
-            <svg class="ring" viewBox="0 0 36 36">
-              <circle class="ring-bg" cx="18" cy="18" r="14.5" />
-              <circle class="ring-fg" id="ringFg" cx="18" cy="18" r="14.5" />
-            </svg>
-            <span class="ring-num" id="pillPct">--</span>
-          </div>
-          <div class="pill-time" id="pillTime">00:00</div>
-          <div class="pill-weather" id="pillWeather"></div>
-          <div class="pill-unread" id="pillUnread"></div>
+    <div class="island" id="island">
+      <!-- 收起态：苹果式克制胶囊，只显示实时活动摘要 -->
+      <div class="compact" id="compact">
+        <div class="battery-badge" id="batteryBadge" title="外设电量">
+          <svg class="battery-ring" viewBox="0 0 28 28" aria-hidden="true">
+            <circle class="track" cx="14" cy="14" r="11.5" />
+            <circle class="fill" id="ringFg" cx="14" cy="14" r="11.5" />
+          </svg>
+          <span class="battery-pct" id="pillPct">--</span>
         </div>
+        <i class="divider"></i>
+        <span class="compact-time" id="pillTime">00:00</span>
+        <span class="compact-weather" id="pillWeather"></span>
+        <span class="compact-activity" id="pillActivity"></span>
+      </div>
 
-        <!-- 展开态：岛仔式分页（时间 / 天气 / 微信 / 外设电量） -->
-        <div class="panel" id="panel" hidden>
-          <div class="panel-head">
-            <div class="panel-clock">
-              <span class="panel-date" id="panelDate"></span>
-              <strong id="panelTime">00:00</strong>
-            </div>
-            <div class="panel-nav">
-              <button class="nav-arrow" id="btnPrev" title="上一页">‹</button>
-              <button class="nav-arrow" id="btnNext" title="下一页">›</button>
-            </div>
+      <!-- 展开态：苹果「实时活动」卡片 -->
+      <div class="expanded" id="expanded" hidden>
+        <div class="activity-head">
+          <div class="head-icon" id="headIcon"></div>
+          <div class="head-meta">
+            <div class="head-title" id="headTitle"></div>
+            <div class="head-sub" id="headSub"></div>
           </div>
-
-          <div class="page" id="page"></div>
-
-          <div class="panel-foot">
-            <span class="dots" id="pageDots"><i class="on"></i><i></i><i></i><i></i></span>
-            <span id="statusTip"></span>
-          </div>
+          <div class="head-clock" id="headClock"></div>
         </div>
+        <div class="activity-body" id="page"></div>
+        <div class="activity-controls" id="tabs"></div>
       </div>
     </div>
   </div>

@@ -120,7 +120,7 @@ const DEFAULT_SETTINGS = {
   g24Enabled: true,
   islandMode: true,       // 灵动岛模式：顶部刘海/胶囊，电量 + 消息上岛
   islandSkin: 'classic',  // classic | cream | glass-light | glass-dark
-  islandShape: 'notch',   // notch | pill
+  islandShape: 'capsule', // 苹果式纯胶囊（兼容旧设置的 notch / pill，均按胶囊渲染）
   islandHideFullscreen: true,   // 全屏时隐藏（含游戏全屏防误触）
   islandAvoidBrowsers: true,    // 浏览器遮住岛时避让
   islandAvoidApps: [],          // 自定义避让应用（进程名或路径）
