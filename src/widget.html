@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+<link rel="stylesheet" href="widget.css" />
+</head>
+<body class="theme-classic">
+  <div class="wg" id="wg">
+    <div class="wg-head">
+      <div class="wg-logo">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 7.5 17 16.5M7 16.5 17 7.5M12 3v18"/>
+        </svg>
+      </div>
+      <span class="wg-title">BlueBatt</span>
+      <span class="wg-time" id="wgTime"></span>
+      <button class="wg-btn" id="wgClose" title="关闭悬浮窗">
+        <svg width="9" height="9" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5"/></svg>
+      </button>
+    </div>
+    <div class="wg-list" id="wgList"></div>
+    <div class="wg-empty" id="wgEmpty">未检测到蓝牙设备</div>
+  </div>
+  <script src="widget.js"></script>
+</body>
+</html>

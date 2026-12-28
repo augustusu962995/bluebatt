@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><title>voice</title></head>
+<body>
+<script>
+  let zhVoice = null;
+
+  function pickVoice() {
+    try {
+      const list = speechSynthesis.getVoices() || [];
+      zhVoice = list.find(v => /zh[-_]?CN/i.test(v.lang)) ||
+                list.find(v => /^zh/i.test(v.lang)) ||
+                list.find(v => /Chinese|Huihui|Yaoyao|Kangkang|Xiaoxiao/i.test(v.name)) ||
+                null;
+    } catch (e) { zhVoice = null; }
+  }
+
+  if (window.speechSynthesis) {
+    pickVoice();
+    speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  window.__voices = function () {
+    try {
+      return (speechSynthesis.getVoices() || []).map(v => ({ name: v.name, lang: v.lang, local: v.localService }));
+    } catch (e) { return []; }
+  };
+
+  window.__speak = function (opt) {
+    const volume = typeof opt.volume === 'number' ? Math.max(0, Math.min(1, opt.volume)) : 1;
+
+    // 自定义语音包：直接播放音频文件
+    if (opt.file) {
+      try {
+        const a = new Audio('file:///' + String(opt.file).replace(/\\/g, '/').replace(/#/g, '%23'));
+        a.volume = volume;
+        a.play().catch(() => speakTTS(opt.text, volume));
+        return;
+      } catch (e) { /* 回退到 TTS */ }
+    }
+    speakTTS(opt.text, volume);
+  };
+
+  function speakTTS(text, volume) {
+    if (!window.speechSynthesis || !text) return;
+    try {
+      if (!zhVoice) pickVoice();
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = 'zh-CN';
+      u.rate = 1.02;
+      u.pitch = 1;
+      u.volume = volume;
+      if (zhVoice) u.voice = zhVoice;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  window.__beep = function (volume) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(ctx.destination);
+      g.gain.exponentialRampToValueAtTime(0.15 * (volume || 0.6), ctx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+      o.start(); o.stop(ctx.currentTime + 0.36);
+    } catch (e) {}
+  };
+</script>
+</body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+    font-family: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    -webkit-user-select: none; cursor: default; }
+  .pill {
+    position: absolute; inset: 4px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: rgba(22, 22, 24, 0.82);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    color: #fff;
+    -webkit-app-region: drag;
+  }
+  .ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+    background: rgba(255,255,255,0.10); flex: none; }
+  .mid { flex: 1; min-width: 0; }
+  .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { font-size: 11px; color: rgba(255,255,255,0.62); margin-top: 3px; display: flex; gap: 8px; align-items: center; }
+  .pct { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+  .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.16); margin-top: 6px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 2px; background: #4ade80; transition: width .4s ease, background .3s; }
+  .close { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(30,30,32,0.95); border: 1px solid rgba(255,255,255,.16); color: #ddd;
+    display: none; place-items: center; cursor: pointer; -webkit-app-region: no-drag; }
+  .pill:hover .close { display: grid; }
+  .empty { font-size: 12.5px; color: rgba(255,255,255,.6); }
+</style></head>
+<body>
+<div class="pill">
+  <div class="ico" id="ico"></div>
+  <div class="mid">
+    <div class="name" id="name">等待设备…</div>
+    <div class="meta"><span id="type">蓝牙</span><span id="state"></span></div>
+    <div class="bar"><i id="bar" style="width:0%"></i></div>
+  </div>
+  <div class="pct" id="pct">--</div>
+  <div class="close" id="close">
+    <svg width="9" height="9" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5"/></svg>
+  </div>
+</div>
+<script>
+  const ICONS = {
+    headset: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fd0ff" stroke-width="1.8" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13.5" width="4" height="6.5" rx="1.6"/><rect x="17.5" y="13.5" width="4" height="6.5" rx="1.6"/></svg>',
+    mouse: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fd0ff" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="5"/><path d="M12 6.5v4"/></svg>',
+    keyboard: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fd0ff" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>',
+    gamepad: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fd0ff" stroke-width="1.8" stroke-linejoin="round"><path d="M7 7h10a5 5 0 0 1 4.6 7l-1.3 3A2.4 2.4 0 0 1 16 17l-1.6-1.6H9.6L8 17a2.4 2.4 0 0 1-4.3-.9l-1.3-3A5 5 0 0 1 7 7Z"/><path d="M8.5 11v2M7.5 12h2"/><circle cx="16" cy="12" r=".9" fill="#9fd0ff"/></svg>',
+    hid: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fd0ff" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
+    other: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fd0ff" stroke-width="1.8"><path d="M8 7h9l4 5-4 5H8l-4-5 4-5Z"/></svg>'
+  };
+  const TYPES = { headset: '耳机', mouse: '鼠标', keyboard: '键盘', gamepad: '手柄', hid: '外设', other: '设备' };
+
+  function render(devices) {
+    const d = (devices || []).find(x => x.connected) || (devices || [])[0];
+    if (!d) {
+      document.getElementById('name').textContent = '未检测到设备';
+      document.getElementById('pct').textContent = '--';
+      document.getElementById('bar').style.width = '0%';
+      document.getElementById('ico').innerHTML = ICONS.other;
+      return;
+    }
+    document.getElementById('name').textContent = d.name;
+    const has = d.battery !== null && d.battery !== undefined;
+    document.getElementById('pct').textContent = has ? d.battery + '%' : d.wired ? '有线' : '--';
+    document.getElementById('type').textContent = TYPES[d.type] || '设备';
+    document.getElementById('state').textContent = d.charging ? '⚡ 充电中' : (d.connected ? '已连接' : '未连接');
+    document.getElementById('ico').innerHTML = ICONS[d.type] || ICONS.other;
+    const bar = document.getElementById('bar');
+    bar.style.width = (has ? Math.max(2, d.battery) : 0) + '%';
+    bar.style.background = !has ? '#9aa3af' : d.battery <= 15 ? '#f87171' : d.battery <= 40 ? '#fbbf24' : '#4ade80';
+  }
+
+  document.getElementById('close').addEventListener('click', () => window.bluebatt && window.bluebatt.closeOsd());
+  if (window.bluebatt) {
+    window.bluebatt.onOsdDevices(render);
+    window.bluebatt.getState().then(s => render(s.devices));
+  }
+</script>
+</body></html>

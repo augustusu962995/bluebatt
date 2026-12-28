@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'" />
+<title>BlueBatt 蓝牙电量监控</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-classic">
+<div class="app">
+
+  <!-- ============ 侧栏 ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 7.5 17 16.5M7 16.5 17 7.5M12 3v18"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">BlueBatt</div>
+        <div class="brand-sub">蓝牙电量监控</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="devices">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.5" y="7" width="16" height="10" rx="2.5"/><path d="M21.5 10.5v3"/><path d="M5.5 10.5v3"/>
+        </svg>
+        <span>设备</span>
+        <span class="nav-badge" id="navCount">0</span>
+      </button>
+      <button class="nav-item" data-view="history">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/><path d="M12 8v4.4l3 1.8"/>
+        </svg>
+        <span>历史</span>
+      </button>
+      <button class="nav-item" data-view="settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3.04V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.1a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>
+        </svg>
+        <span>设置</span>
+      </button>
+      <button class="nav-item" data-view="about">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 16v-4.5"/><path d="M12 8h.01"/>
+        </svg>
+        <span>关于</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="engine-pill" id="enginePill"><i class="dot"></i><span id="engineText">正在启动</span></div>
+      <div class="side-meta" id="sideMeta">v1.0.0 · 经典主题</div>
+    </div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <div class="main">
+    <div class="titlebar">
+      <span class="tb-title" id="tbTitle">设备</span>
+      <span class="tb-spacer"></span>
+    </div>
+
+    <div class="pages" id="pages">
+
+      <!-- ---------- 设备 ---------- -->
+      <section class="page active" id="page-devices">
+        <div class="page-inner">
+          <header class="page-head">
+            <div>
+              <h1>设备</h1>
+              <p class="page-sub" id="devSub">正在读取蓝牙设备…</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn ghost" id="btnWidget" title="打开桌面悬浮窗">桌面悬浮窗</button>
+              <button class="btn ghost" id="btnDemo" title="使用模拟设备预览界面">演示模式</button>
+              <button class="btn" id="btnRefresh">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 4v4.5H16"/>
+                </svg>
+                刷新
+              </button>
+            </div>
+          </header>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-label">在线设备</div>
+              <div class="stat-value" id="statCount">0</div>
+              <div class="stat-hint" id="statTypes">等待设备接入</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">平均电量</div>
+              <div class="stat-value" id="statAvg">--</div>
+              <div class="stat-hint" id="statAvgHint">仅统计已连接设备</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">最低电量</div>
+              <div class="stat-value" id="statMin">--</div>
+              <div class="stat-hint" id="statMinHint">—</div>
+            </div>
+          </div>
+
+          <div class="device-grid" id="deviceGrid"></div>
+
+          <div class="empty-state" id="emptyState" hidden>
+            <div class="empty-art">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6f9bc9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 7.4 16.6 15.6M8 16.6 16.6 7.4M12 3.4v17.2"/>
+              </svg>
+            </div>
+            <div class="empty-title">未检测到无线外设</div>
+            <div class="empty-desc">请确认设备已与电脑配对并处于连接状态。支持蓝牙外设，以及罗技 2.4G 接收器设备；也可以开启「演示模式」查看界面效果。</div>
+            <div class="empty-actions">
+              <button class="btn primary" id="btnDemoEmpty">开启演示模式</button>
+              <button class="btn" id="btnOpenBt">打开蓝牙设置</button>
+            </div>
+          </div>
+
+          <div class="notice" id="notice" hidden></div>
+        </div>
+      </section>
+
+      <!-- ---------- 历史 ---------- -->
+      <section class="page" id="page-history">
+        <div class="page-inner">
+          <header class="page-head">
+            <div>
+              <h1>历史电量</h1>
+              <p class="page-sub">记录电量变化趋势，估算剩余续航</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn ghost" id="btnCustomRange">自定义范围</button>
+              <button class="btn ghost" id="btnClearHist" title="清空所有历史记录">清空记录</button>
+            </div>
+          </header>
+
+          <div class="toolbar">
+            <div class="chips" id="histDevices"></div>
+            <div class="segmented" id="histRange">
+              <button data-h="1">1 小时</button>
+              <button data-h="24" class="active">24 小时</button>
+              <button data-h="168">7 天</button>
+              <button data-h="720">30 天</button>
+            </div>
+          </div>
+
+          <div class="range-panel" id="rangePanel" hidden>
+            <label>从 <input type="datetime-local" id="rangeFrom" /></label>
+            <label>到 <input type="datetime-local" id="rangeTo" /></label>
+            <button class="btn primary sm" id="btnApplyRange">应用</button>
+            <button class="btn sm" id="btnResetRange">最近 24 小时</button>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <div>
+                <div class="chart-title" id="chartTitle">全部设备</div>
+                <div class="chart-sub" id="chartSub">最近 24 小时</div>
+              </div>
+              <div class="chart-legend" id="chartLegend"></div>
+            </div>
+            <div style="position:relative">
+              <svg class="chart" id="chart" viewBox="0 0 900 268" preserveAspectRatio="none"></svg>
+              <div id="chartTip" style="position:absolute;pointer-events:none;display:none;background:#1f1f22;color:#fff;font-size:11px;padding:5px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-130%);box-shadow:0 4px 12px rgba(0,0,0,.25)"></div>
+            </div>
+            <div class="chart-stats" id="chartStats"></div>
+          </div>
+
+          <div class="pred-card" id="predCard">
+            <div class="pred-head">
+              <div class="pred-title">续航预测</div>
+              <div class="pred-badge" id="predBadge">—</div>
+            </div>
+            <div class="pred-grid" id="predGrid"></div>
+            <div class="pred-note">基于最近 6 小时放电速率估算，充电中或数据不足时不显示。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 设置 ---------- -->
+      <section class="page" id="page-settings">
+        <div class="page-inner">
+          <header class="page-head">
+            <div>
+              <h1>设置</h1>
+              <p class="page-sub">全部功能已解锁 · 修改即时生效并保存在本地</p>
+            </div>
+          </header>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">主题与外观</div>
+              <div class="group-desc">主题皮肤会同时应用到主界面、悬浮窗与桌面 Widget</div>
+            </div>
+            <div class="theme-grid" id="themeGrid">
+              <button class="theme-card active" data-theme="classic">
+                <div class="tp tp-classic"><i class="tp-side"></i><i class="tp-card a"></i><i class="tp-card b"></i></div>
+                <div class="theme-name">经典默认<span>Classic</span></div>
+              </button>
+              <button class="theme-card" data-theme="cyberpunk">
+                <div class="tp tp-cyber"><i class="tp-side"></i><i class="tp-card a"></i><i class="tp-card b"></i></div>
+                <div class="theme-name">赛博朋克<span>Cyberpunk</span></div>
+              </button>
+              <button class="theme-card" data-theme="aurora">
+                <div class="tp tp-aurora"><i class="tp-side"></i><i class="tp-card a"></i><i class="tp-card b"></i></div>
+                <div class="theme-name">梦幻极光<span>Aurora</span></div>
+              </button>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">托盘图标风格</div>
+                <div class="row-desc">托盘区显示的图标样式，跟随电量变色</div>
+              </div>
+              <div class="row-control">
+                <select id="selTrayStyle">
+                  <option value="battery">电池图标</option>
+                  <option value="percent">数字方块</option>
+                  <option value="ring">环形进度</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">设备图标风格</div>
+                <div class="row-desc">设备卡片上的类型图标</div>
+              </div>
+              <div class="row-control">
+                <select id="selIconStyle">
+                  <option value="line">线性描边</option>
+                  <option value="solid">彩色实心</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">桌面 Widget 悬浮窗</div>
+              <div class="group-desc">常驻桌面的小窗，实时同步设备电量，可拖动到任意位置</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">启用桌面 Widget</div>
+                <div class="row-desc">置顶常驻，切到桌面或其它应用时仍显示在最上层</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swWidget"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">尺寸</div>
+                <div class="row-desc">紧凑模式只显示名称与电量</div>
+              </div>
+              <div class="row-control">
+                <select id="selWidgetScale">
+                  <option value="s">紧凑</option>
+                  <option value="m">标准</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">不透明度</div>
+                <div class="row-desc">数值越低越透，便于融入壁纸</div>
+              </div>
+              <div class="row-control">
+                <input type="range" id="rngWidgetOpacity" min="30" max="100" step="5" />
+                <span class="range-value" id="valWidgetOpacity">92%</span>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">鼠标穿透</div>
+                <div class="row-desc">开启后点击会穿透到桌面，适合纯展示</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swWidgetClick"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">仅在桌面显示</div>
+                <div class="row-desc">切到游戏、浏览器等窗口时自动隐藏，回到桌面再出现（不再置顶遮挡）</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swWidgetDesktop"></button></div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">常规</div>
+              <div class="group-desc">启动行为与采集频率</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">开机自启动</div>
+                <div class="row-desc">登录 Windows 后自动在后台运行并监控电量</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swStartup"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">启动时最小化到托盘</div>
+                <div class="row-desc">开机自启时不弹出主窗口，只在托盘静默运行</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swAutoHidden"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">开机弹出电量汇总</div>
+                <div class="row-desc">开机自启后，弹出各设备电量汇总弹窗（需开启「开机自启动」）</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swStartupSummary"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">关闭窗口时最小化到托盘</div>
+                <div class="row-desc">点击关闭按钮不退出程序，继续在后台监控</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swCloseTray"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">最小化时隐藏到托盘</div>
+                <div class="row-desc">从任务栏隐藏窗口，仅保留托盘图标</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swMinTray"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">刷新间隔</div>
+                <div class="row-desc">1–600 秒任意填写，间隔越短越及时但更耗电</div>
+              </div>
+              <div class="row-control">
+                <input type="number" id="numInterval" min="1" max="600" step="1" style="width:78px" />
+                <span class="unit-suffix">秒</span>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label"></div>
+                <div class="row-desc">快捷预设</div>
+              </div>
+              <div class="row-control chips" id="intervalPresets">
+                <button class="chip" data-v="5">5 秒</button>
+                <button class="chip" data-v="10">10 秒</button>
+                <button class="chip" data-v="30">30 秒</button>
+                <button class="chip" data-v="60">60 秒</button>
+                <button class="chip" data-v="300">5 分钟</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">2.4G 扩展包</div>
+              <div class="group-desc">识别罗技 LIGHTSPEED / Unifying / Bolt 接收器下的无线鼠标与键盘</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">启用 2.4G 设备识别</div>
+                <div class="row-desc">通过 HID++ 协议直接向接收器查询，支持同一接收器下多台设备</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swG24"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">检测状态</div>
+                <div class="row-desc" id="g24Status">尚未扫描</div>
+              </div>
+              <div class="row-control">
+                <button class="btn sm" id="btnG24Scan">重新扫描</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">设备识别</div>
+              <div class="group-desc">根据设备名自动判断品牌与型号（八位堂 / Xbox / PS5 / Switch / 盖世小鸡 / 飞智 / 罗技等）</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">自动联网识别</div>
+                <div class="row-desc">本地型号表未命中时，联网查询品牌并缓存；关掉则只认本地表。识别结果仅供参考，可在设备卡片上手动改名</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swAutoIdentify"></button></div>
+            </div>
+
+            <div class="group-head">
+              <div class="group-title">设备海报</div>
+              <div class="group-desc">自动识别设备并搜寻官方海报，或上传自己的图片（自动抠图去背景）</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">自动搜寻官方海报</div>
+                <div class="row-desc">新设备首次出现时，从内置官方图库自动下载并抠图，缓存到本地；找不到则回退通用图</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swAutoArt"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">自定义海报</div>
+                <div class="row-desc">在设备卡片上点图片图标即可上传/更换；上传后自动抠图去除背景</div>
+              </div>
+              <div class="row-control">
+                <button class="btn sm" id="btnArtDir">打开海报目录</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">电量提醒</div>
+              <div class="group-desc">分级阈值提醒，支持系统通知与语音播报</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">低电量提醒</div>
+                <div class="row-desc">电量跌破阈值时弹出通知，充电中自动静默</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swNotify"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">重复提醒间隔</div>
+                <div class="row-desc">低于阈值后每隔多少分钟再提醒一次；填 0 表示每档只提醒一次</div>
+              </div>
+              <div class="row-control">
+                <input type="number" id="numAlertRepeat" min="0" max="720" step="5" style="width:78px" />
+                <span class="unit-suffix">分钟</span>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label"></div>
+                <div class="row-desc">快捷预设</div>
+              </div>
+              <div class="row-control chips" id="repeatPresets">
+                <button class="chip" data-v="0">只提醒一次</button>
+                <button class="chip" data-v="5">5 分钟</button>
+                <button class="chip" data-v="15">15 分钟</button>
+                <button class="chip" data-v="30">30 分钟</button>
+                <button class="chip" data-v="60">60 分钟</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">分级提醒阈值</div>
+                <div class="row-desc">电量依次跌破这些数值时各提醒一次（越高越早提醒）</div>
+              </div>
+              <div class="row-control">
+                <input type="text" id="inpThresholds" style="width:118px" placeholder="30,20,10" />
+                <span class="toast-note">逗号分隔</span>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">通知样式</div>
+                <div class="row-desc">应用内 Toast 100% 可见；系统原生通知需要系统允许</div>
+              </div>
+              <div class="row-control">
+                <select id="selNotifyMode">
+                  <option value="inapp">应用内 Toast（推荐）</option>
+                  <option value="native">系统原生通知</option>
+                </select>
+                <button class="btn sm" id="btnTestNotify">测试</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">语音提醒</div>
+                <div class="row-desc">低电量时朗读提示语，支持自定义语音包</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swVoice"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">语音音量</div>
+                <div class="row-desc">仅影响语音提醒，不影响系统音量</div>
+              </div>
+              <div class="row-control">
+                <input type="range" id="rngVolume" min="0" max="100" step="5" />
+                <span class="range-value" id="valVolume">80%</span>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">默认语音包</div>
+                <div class="row-desc">把 .wav / .mp3 放进 voicepacks/包名/ 目录即可自动识别</div>
+              </div>
+              <div class="row-control">
+                <select id="selVoicePack"></select>
+                <button class="btn sm" id="btnOpenVoice">打开目录</button>
+                <button class="btn sm" id="btnTestVoice">试听</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">多语音轮播</div>
+                <div class="row-desc">同一语音包内多条音频依次轮播，避免重复同一句</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swVoiceRotate"></button></div>
+            </div>
+            <div class="voice-devices">
+              <div class="vd-head">按设备独立配置<span>留空则使用默认语音包</span></div>
+              <div id="voiceDeviceList" class="vd-list"></div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">统一标准数据接口</div>
+              <div class="group-desc">通过本地 HTTP 输出标准 JSON，可供 Rainmeter、Wallpaper Engine、AIDA64 Helper、硬件屏等读取</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">启用数据接口</div>
+                <div class="row-desc">仅监听 127.0.0.1，不对外网开放</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swApi"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">导出范围</div>
+                <div class="row-desc">已解锁全部设备导出；可切回仅导出主设备</div>
+              </div>
+              <div class="row-control">
+                <select id="selApiScope">
+                  <option value="all">全部可见设备（已解锁）</option>
+                  <option value="primary">仅第 1 台可见设备</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">监听端口</div>
+                <div class="row-desc">修改后自动重启接口</div>
+              </div>
+              <div class="row-control"><input type="number" id="numPort" min="1024" max="65535" style="width:92px" /></div>
+            </div>
+            <div class="row" style="display:block">
+              <div class="api-box" id="apiBox">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>
+                <span id="apiUrl">http://127.0.0.1:8760</span>
+                <button class="btn sm" id="btnCopyApi">复制</button>
+                <button class="btn sm" id="btnOpenApi">打开面板</button>
+                <span class="status" id="apiStatus"><i>●</i> 运行中</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">外部显示</div>
+              <div class="group-desc">把电量放到游戏内与硬件监控面板（全部可见设备）</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">游戏内 OSD 悬浮窗</div>
+                <div class="row-desc">置顶半透明小窗，可在游戏中查看当前设备电量（可拖动）</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swOsd"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">RTSS 游戏内 OSD</div>
+                <div class="row-desc" id="rtssStatus">需要安装并运行 RivaTuner Statistics Server</div>
+              </div>
+              <div class="row-control">
+                <button class="btn sm" id="btnRtssCheck">检测</button>
+                <button class="switch" id="swRtss"></button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">AIDA64 ImportValues</div>
+                <div class="row-desc">写入 <code class="inline">HKCU\Software\FinalWire\AIDA64\ImportValues</code> 的 Str1..Str10 / DW1..DW10</div>
+              </div>
+              <div class="row-control"><button class="switch" id="swAida"></button></div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">文件桥</div>
+                <div class="row-desc">实时写入 latest.json / latest.txt，任何脚本都能读</div>
+              </div>
+              <div class="row-control">
+                <span class="toast-note mono" id="fileBridge">—</span>
+                <button class="btn sm" id="btnOpenPublic">打开目录</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">优先技术支持</div>
+              <div class="group-desc">遇到问题时生成诊断信息，附在反馈里可以更快定位</div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">诊断信息</div>
+                <div class="row-desc">包含采集状态、设备快照、2.4G / RTSS / 接口状态，不含个人数据</div>
+              </div>
+              <div class="row-control">
+                <button class="btn sm" id="btnDiag">生成</button>
+                <button class="btn sm primary" id="btnCopyDiag">复制到剪贴板</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">数据目录</div>
+                <div class="row-desc mono" id="dataDirPath">—</div>
+              </div>
+              <div class="row-control"><button class="btn sm" id="btnOpenData2">打开</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 关于 ---------- -->
+      <section class="page" id="page-about">
+        <div class="page-inner">
+          <div class="about-hero">
+            <div class="about-logo">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 7.5 17 16.5M7 16.5 17 7.5M12 3v18"/>
+              </svg>
+            </div>
+            <div class="about-name">BlueBatt</div>
+            <div class="about-ver" id="aboutVer">v1.1.0 · 全功能版</div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head">
+              <div class="group-title">功能</div>
+              <div class="group-desc">对标 EasyBluetooth 免费版 + 会员版 + 2.4G 扩展包</div>
+            </div>
+            <div class="feature-list">
+              <div class="feat"><i class="ck"></i><span>实时电量监控（蓝牙 + 罗技 2.4G）</span></div>
+              <div class="feat"><i class="ck"></i><span>托盘图标电量显示（3 种风格）</span></div>
+              <div class="feat"><i class="ck"></i><span>分级低电量提醒（Toast + 语音）</span></div>
+              <div class="feat"><i class="ck"></i><span>经典 / 赛博朋克 / 梦幻极光 主题</span></div>
+              <div class="feat"><i class="ck"></i><span>开机自启动（静默进托盘）</span></div>
+              <div class="feat"><i class="ck"></i><span>历史电量统计（1 小时 ~ 30 天 + 自定义范围）</span></div>
+              <div class="feat"><i class="ck"></i><span>续航预测（按放电速率估算）</span></div>
+              <div class="feat"><i class="ck"></i><span>自定义语音包（按设备配置 + 多语音轮播）</span></div>
+              <div class="feat"><i class="ck"></i><span>统一标准数据接口（导出全部设备）</span></div>
+              <div class="feat"><i class="ck"></i><span>AIDA64 ImportValues 输出</span></div>
+              <div class="feat"><i class="ck"></i><span>RTSS 游戏内 OSD 输出</span></div>
+              <div class="feat"><i class="ck"></i><span>桌面 Widget 悬浮窗</span></div>
+              <div class="feat"><i class="ck"></i><span>游戏内 OSD 悬浮窗</span></div>
+              <div class="feat"><i class="ck"></i><span>诊断信息与优先支持</span></div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head"><div class="group-title">数据接口说明</div></div>
+            <div class="kv"><span>状态</span><span class="mono" id="abApi">—</span></div>
+            <div class="kv"><span>设备列表</span><span class="mono">/api/v1/devices</span></div>
+            <div class="kv"><span>第 1 台设备</span><span class="mono">/api/v1/device</span></div>
+            <div class="kv"><span>完整状态</span><span class="mono">/api/v1/status</span></div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-head"><div class="group-title">系统</div></div>
+            <div class="kv"><span>数据目录</span><span class="mono" id="abDataDir">—</span></div>
+            <div class="kv"><span>采集引擎</span><span id="abEngine">—</span></div>
+            <div class="kv"><span>上次更新</span><span id="abUpdate">—</span></div>
+            <div class="kv"><span>版本</span><span id="abVersion">—</span></div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;padding:2px 2px 20px">
+            <button class="btn" id="btnShortcut">创建桌面快捷方式</button>
+            <button class="btn" id="btnOpenData">打开数据目录</button>
+            <button class="btn ghost" id="btnQuit">退出程序</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

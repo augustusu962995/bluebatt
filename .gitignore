@@ -1,0 +1,27 @@
+# 依赖
+node_modules/
+
+# 打包产物与临时目录
+.pack*/
+.pack15.asar
+.build*/
+.stage*/
+release*/
+build-*/
+preview/
+_old-builds/
+.archive/
+.old-builds/
+
+# 临时文件
+*.log
+rep-set.png
+*.png.tmp
+/tmp/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 临时截图
+set160*.png

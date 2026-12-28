@@ -1,0 +1,56 @@
+{
+  "name": "bluebatt",
+  "productName": "BlueBatt",
+  "version": "2.1.8",
+  "description": "BlueBatt 蓝牙电量监控 - Windows 蓝牙外设电量实时监控工具",
+  "main": "main.js",
+  "author": "BlueBatt",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --demo",
+    "dist": "electron-builder --win --dir"
+  },
+  "build": {
+    "appId": "com.bluebatt.monitor",
+    "productName": "BlueBatt",
+    "copyright": "BlueBatt",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "src/**/*",
+      "assets/icon.png",
+      "package.json",
+      "node_modules/node-hid/**",
+      "node_modules/koffi/**",
+      "node_modules/node-hid/**",
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "dir"
+      ]
+    },
+    "asarUnpack": [
+      "**/node_modules/node-hid/**",
+      "**/node_modules/koffi/**",
+      "**/*.node"
+    ],
+    "npmRebuild": false
+  },
+  "devDependencies": {
+    "electron": "^45.3.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "koffi": "^3.3.7",
+    "node-hid": "^3.4.0"
+  }
+}
